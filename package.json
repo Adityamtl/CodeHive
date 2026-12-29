@@ -1,0 +1,25 @@
+{
+  "name": "codehive",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@12.31.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "pnpm --filter \"./packages/*\" build && pnpm --filter \"./apps/*\" build",
+    "typecheck": "pnpm --filter \"./packages/*\" build && pnpm -r --if-present typecheck",
+    "test": "pnpm --filter \"./packages/*\" build && pnpm -r --if-present test",
+    "dev": "pnpm --filter \"./packages/*\" build && pnpm -r --parallel --filter \"./apps/*\" dev",
+    "db:generate": "pnpm --filter @codehive/db generate",
+    "db:migrate": "pnpm --filter @codehive/db migrate",
+    "db:studio": "pnpm --filter @codehive/db studio",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "prettier": "3.10.3",
+    "typescript": "5.9.3"
+  }
+}
