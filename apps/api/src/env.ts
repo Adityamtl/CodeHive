@@ -49,3 +49,16 @@ if (Boolean(parsed.data.GITHUB_CLIENT_ID) !== Boolean(parsed.data.GITHUB_CLIENT_
 
 export const env = parsed.data;
 export type ApiEnv = typeof env;
+
+/**
+ * Origins trusted for CORS and Better Auth. `WEB_ORIGIN` is authoritative; the
+ * localhost/127.0.0.1 swap is included so opening the dev web app via either
+ * loopback hostname works instead of failing every credentialed request.
+ */
+export const WEB_ORIGINS: string[] = Array.from(
+  new Set([
+    env.WEB_ORIGIN,
+    env.WEB_ORIGIN.replace("localhost", "127.0.0.1"),
+    env.WEB_ORIGIN.replace("127.0.0.1", "localhost"),
+  ]),
+);
