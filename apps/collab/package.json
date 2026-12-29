@@ -1,0 +1,31 @@
+{
+  "name": "@codehive/collab",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/index.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@codehive/contracts": "workspace:*",
+    "@codehive/db": "workspace:*",
+    "@hocuspocus/extension-database": "4.11.0",
+    "@hocuspocus/server": "4.11.0",
+    "dotenv": "18.0.10",
+    "yjs": "13.6.33",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@hocuspocus/provider": "4.11.0",
+    "@types/node": "^24.0.0",
+    "@types/ws": "^8.18.1",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2",
+    "ws": "8.23.4"
+  }
+}
