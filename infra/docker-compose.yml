@@ -38,6 +38,12 @@ services:
     image: ghcr.io/engineer-man/piston:latest
     restart: unless-stopped
     privileged: true
+    environment:
+      # Piston rejects execute requests whose run_timeout/compile_timeout exceed
+      # these limits. Keep them in sync with EXECUTION_RUN_TIMEOUT_MS and
+      # EXECUTION_COMPILE_TIMEOUT_MS for the worker.
+      PISTON_RUN_TIMEOUT: "5000"
+      PISTON_COMPILE_TIMEOUT: "10000"
     ports:
       - "127.0.0.1:2000:2000"
     volumes:
