@@ -8,7 +8,10 @@ import { ZodError } from "zod";
 
 import { env } from "./env.js";
 import { AppError } from "./lib/errors.js";
+import { closeQueues } from "./lib/queues.js";
 import { authRoutes } from "./modules/auth/routes.js";
+import { executionRoutes } from "./modules/executions/routes.js";
+import { reviewRoutes } from "./modules/reviews/routes.js";
 import { roomRoutes } from "./modules/rooms/routes.js";
 
 export interface BuildAppOptions {
@@ -133,6 +136,12 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
 
   await app.register(authRoutes);
   await app.register(roomRoutes, { prefix: "/api/rooms" });
+  await app.register(executionRoutes, { prefix: "/api/rooms" });
+  await app.register(reviewRoutes, { prefix: "/api/rooms" });
+
+  app.addHook("onClose", async () => {
+    await closeQueues();
+  });
 
   return app;
 }
