@@ -20,7 +20,6 @@ import type { LanguageId } from "@/lib/types";
 import { useToast } from "../toast-provider";
 import { Badge, type BadgeVariant } from "../ui/badge";
 import { Button } from "../ui/button";
-import { Textarea } from "../ui/fields";
 
 const TERMINAL = new Set(["COMPLETED", "FAILED", "TIMED_OUT", "CANCELLED"]);
 
@@ -87,6 +86,7 @@ export function RunPanel({
   const [stdin, setStdin] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showCode, setShowCode] = useState(false);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
   const getCodeRef = useRef(getCode);
   getCodeRef.current = getCode;
 
@@ -108,6 +108,11 @@ export function RunPanel({
       setSelectedId(executions[0]?.id ?? null);
     }
   }, [executions, selectedId]);
+
+  // Keep the selected run's output at the top of the panel when it changes.
+  useEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+  }, [selectedId]);
 
   const createMutation = useMutation({
     mutationFn: () => {
@@ -192,24 +197,16 @@ export function RunPanel({
         </Button>
       </div>
 
-      <div className="scrollbar-thin min-h-0 flex-1 space-y-3 overflow-y-auto px-3 pb-3 sm:px-4 sm:pb-4">
+      <div
+        ref={scrollRef}
+        className="scrollbar-thin min-h-0 flex-1 space-y-3 overflow-y-auto px-3 pb-3 sm:px-4 sm:pb-4"
+      >
         {!canRun ? (
           <p className="rounded-lg border border-white/[0.06] bg-white/[0.03] px-3 py-2 text-xs leading-relaxed text-zinc-400">
             You have view-only access in this room, so running code is disabled. Recent runs are
             still visible below.
           </p>
         ) : null}
-
-        <Textarea
-          label="Stdin"
-          hint="optional"
-          value={stdin}
-          onChange={(event) => setStdin(event.target.value)}
-          placeholder="Input passed to the program, one value per line…"
-          rows={2}
-          className="min-h-14 font-mono text-xs"
-          wrapperClassName="[&_label]:text-[11px]"
-        />
 
         {query.isLoading ? (
           <div className="space-y-2" aria-label="Loading runs">
@@ -314,6 +311,24 @@ export function RunPanel({
             ) : null}
           </>
         )}
+
+        <div>
+          <label
+            htmlFor="run-stdin"
+            className="mb-1.5 flex items-baseline justify-between text-[11px] font-medium text-zinc-400"
+          >
+            Stdin
+            <span className="font-normal text-zinc-600">optional</span>
+          </label>
+          <textarea
+            id="run-stdin"
+            value={stdin}
+            onChange={(event) => setStdin(event.target.value)}
+            placeholder="Input passed to the program, one value per line…"
+            rows={2}
+            className="scrollbar-thin h-12 w-full resize-y rounded-lg border border-white/10 bg-ink-925/80 px-3 py-2 font-mono text-xs leading-relaxed text-zinc-100 placeholder:text-zinc-600 focus:border-honey-400/60 focus:outline-none focus:ring-2 focus:ring-honey-400/15"
+          />
+        </div>
       </div>
     </section>
   );
