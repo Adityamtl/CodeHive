@@ -6,7 +6,7 @@ import {
 } from "@codehive/contracts";
 import Groq, { APIConnectionError, APIConnectionTimeoutError, APIError } from "groq-sdk";
 
-export const DEFAULT_GROQ_MODEL = "llama-3.3-70b-versatile";
+export const DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b";
 
 export const REVIEW_NOT_CONFIGURED_MESSAGE =
   "AI review is not configured on this server (GROQ_API_KEY is missing)";

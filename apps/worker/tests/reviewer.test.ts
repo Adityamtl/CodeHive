@@ -184,7 +184,7 @@ describe("CodeReviewer", () => {
   it("uses the default Groq model when none is configured", () => {
     const reviewer = new CodeReviewer({ complete: async () => completion("{}") });
     expect(reviewer.model).toBe(DEFAULT_GROQ_MODEL);
-    expect(DEFAULT_GROQ_MODEL).toBe("llama-3.3-70b-versatile");
+    expect(DEFAULT_GROQ_MODEL).toBe("openai/gpt-oss-120b");
   });
 
   it("classifies provider errors from the completion call", async () => {

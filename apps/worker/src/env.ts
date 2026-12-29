@@ -22,7 +22,7 @@ const envSchema = z.object({
   REDIS_URL: z.string().min(1),
   PISTON_URL: z.string().url(),
   GROQ_API_KEY: optionalString,
-  GROQ_MODEL: z.string().min(1).default("llama-3.3-70b-versatile"),
+  GROQ_MODEL: z.string().min(1).default("openai/gpt-oss-120b"),
   WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(16).default(2),
   EXECUTION_RUN_TIMEOUT_MS: z.coerce.number().int().min(100).max(15_000).default(5000),
   EXECUTION_COMPILE_TIMEOUT_MS: z.coerce.number().int().min(100).max(30_000).default(10_000),
