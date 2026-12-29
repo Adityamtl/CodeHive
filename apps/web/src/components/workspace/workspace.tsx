@@ -464,7 +464,7 @@ export function Workspace({ roomId }: { roomId: string }) {
             />
           </div>
 
-          <div className="max-h-[340px] shrink-0 lg:max-h-[300px] lg:basis-[280px]">
+          <div className="max-h-[380px] shrink-0 lg:max-h-none lg:basis-[min(340px,36dvh)]">
             <RunPanel
               roomId={room.id}
               language={room.language}
