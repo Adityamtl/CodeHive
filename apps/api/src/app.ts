@@ -11,6 +11,7 @@ import { AppError } from "./lib/errors.js";
 import { closeQueues } from "./lib/queues.js";
 import { authRoutes } from "./modules/auth/routes.js";
 import { executionRoutes } from "./modules/executions/routes.js";
+import { messageRoutes } from "./modules/messages/routes.js";
 import { reviewRoutes } from "./modules/reviews/routes.js";
 import { roomRoutes } from "./modules/rooms/routes.js";
 
@@ -138,6 +139,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   await app.register(roomRoutes, { prefix: "/api/rooms" });
   await app.register(executionRoutes, { prefix: "/api/rooms" });
   await app.register(reviewRoutes, { prefix: "/api/rooms" });
+  await app.register(messageRoutes, { prefix: "/api/rooms" });
 
   app.addHook("onClose", async () => {
     await closeQueues();
