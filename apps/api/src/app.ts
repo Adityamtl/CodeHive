@@ -6,7 +6,7 @@ import { prisma } from "@codehive/db";
 import Fastify, { type FastifyInstance } from "fastify";
 import { ZodError } from "zod";
 
-import { env } from "./env.js";
+import { env, WEB_ORIGINS } from "./env.js";
 import { AppError } from "./lib/errors.js";
 import { closeQueues } from "./lib/queues.js";
 import { authRoutes } from "./modules/auth/routes.js";
@@ -58,7 +58,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   });
 
   await app.register(cors, {
-    origin: env.WEB_ORIGIN,
+    origin: WEB_ORIGINS,
     credentials: true,
   });
 
