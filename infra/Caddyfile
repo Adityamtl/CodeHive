@@ -1,0 +1,30 @@
+# Single public origin: the browser only ever talks to CodeHive's domain.
+#   /api/*, /socket.io/*  -> Fastify API (REST + Socket.IO chat/presence)
+#   /collab*              -> Hocuspocus (Yjs sync)
+#   everything else       -> Next.js web app
+# Set APP_DOMAIN to your public hostname (or "localhost" for local TLS testing).
+
+{$APP_DOMAIN:localhost} {
+	encode gzip
+
+	handle_path /api/* {
+		reverse_proxy api:4000
+	}
+
+	handle /socket.io/* {
+		reverse_proxy api:4000
+	}
+
+	handle /collab* {
+		reverse_proxy collab:4001
+	}
+
+	handle {
+		reverse_proxy web:3000
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

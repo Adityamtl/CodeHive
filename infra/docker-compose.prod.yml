@@ -1,0 +1,181 @@
+# Production compose for a single-host self-hosted CodeHive.
+#
+#   cp .env.example .env   # then set real secrets + APP_DOMAIN
+#   docker compose -f infra/docker-compose.prod.yml up -d --build
+#
+# Notes:
+# - NEXT_PUBLIC_* are build-time values baked into the web image. They point at
+#   the public origin; Caddy routes /api, /socket.io and /collab internally, so
+#   only ports 80/443 are exposed.
+# - First run: install Piston runtimes (see README "Production" section).
+# - Run migrations with the `migrate` service (depends_on api is not enough —
+#   api is started after migrate via depends_on condition).
+
+name: codehive
+
+x-app-env: &app-env
+  env_file:
+    - ../.env
+  environment:
+    NODE_ENV: production
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-codehive}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-codehive}
+      POSTGRES_DB: ${POSTGRES_DB:-codehive}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-codehive} -d ${POSTGRES_DB:-codehive}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  piston:
+    image: ghcr.io/engineer-man/piston:latest
+    restart: unless-stopped
+    privileged: true
+    environment:
+      PISTON_RUN_TIMEOUT: "5000"
+      PISTON_COMPILE_TIMEOUT: "10000"
+    volumes:
+      - piston_packages:/piston/packages
+
+  migrate:
+    <<: *app-env
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER:-codehive}:${POSTGRES_PASSWORD:-codehive}@postgres:5432/${POSTGRES_DB:-codehive}?schema=public
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command:
+      [
+        "node_modules/.bin/prisma",
+        "migrate",
+        "deploy",
+        "--schema",
+        "packages/db/prisma/schema.prisma",
+      ]
+    restart: "no"
+
+  api:
+    <<: *app-env
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER:-codehive}:${POSTGRES_PASSWORD:-codehive}@postgres:5432/${POSTGRES_DB:-codehive}?schema=public
+      REDIS_URL: redis://redis:6379
+      API_ORIGIN: http://api:4000
+      WEB_ORIGIN: https://${APP_DOMAIN:-localhost}
+      BETTER_AUTH_URL: https://${APP_DOMAIN:-localhost}
+      PISTON_URL: http://piston:2000
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    expose:
+      - "4000"
+
+  collab:
+    <<: *app-env
+    build:
+      context: ..
+      dockerfile: apps/collab/Dockerfile
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER:-codehive}:${POSTGRES_PASSWORD:-codehive}@postgres:5432/${POSTGRES_DB:-codehive}?schema=public
+      COLLAB_HOST: 0.0.0.0
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    expose:
+      - "4001"
+
+  worker:
+    <<: *app-env
+    build:
+      context: ..
+      dockerfile: apps/worker/Dockerfile
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER:-codehive}:${POSTGRES_PASSWORD:-codehive}@postgres:5432/${POSTGRES_DB:-codehive}?schema=public
+      REDIS_URL: redis://redis:6379
+      PISTON_URL: http://piston:2000
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ..
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: https://${APP_DOMAIN:-localhost}
+        NEXT_PUBLIC_SOCKET_URL: https://${APP_DOMAIN:-localhost}
+        NEXT_PUBLIC_COLLAB_URL: wss://${APP_DOMAIN:-localhost}/collab
+        NEXT_PUBLIC_GITHUB_AUTH_ENABLED: ${NEXT_PUBLIC_GITHUB_AUTH_ENABLED:-false}
+    depends_on:
+      - api
+      - collab
+    restart: unless-stopped
+    expose:
+      - "3000"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:-localhost}
+      ACME_EMAIL: ${ACME_EMAIL:-}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+      - api
+      - collab
+
+volumes:
+  postgres_data:
+  redis_data:
+  piston_packages:
+  caddy_data:
+  caddy_config:
