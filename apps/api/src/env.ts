@@ -1,0 +1,46 @@
+import { config as loadDotenv } from "dotenv";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { z } from "zod";
+
+const currentDir = path.dirname(fileURLToPath(import.meta.url));
+const rootEnvPath = path.resolve(currentDir, "../../../.env");
+loadDotenv({
+  path: process.env.ENV_FILE ? path.resolve(process.env.ENV_FILE) : rootEnvPath,
+  quiet: true,
+});
+
+const optionalString = z.preprocess(
+  (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+  z.string().optional(),
+);
+
+const envSchema = z.object({
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  WEB_ORIGIN: z.string().url(),
+  API_PORT: z.coerce.number().int().positive().default(4000),
+  API_ORIGIN: z.string().url(),
+  DATABASE_URL: z.string().min(1),
+  BETTER_AUTH_SECRET: z.string().min(32, "BETTER_AUTH_SECRET must be at least 32 characters"),
+  BETTER_AUTH_URL: z.string().url(),
+  GITHUB_CLIENT_ID: optionalString,
+  GITHUB_CLIENT_SECRET: optionalString,
+});
+
+const parsed = envSchema.safeParse(process.env);
+
+if (!parsed.success) {
+  const issues = parsed.error.issues
+    .map((issue) => `${issue.path.join(".")}: ${issue.message}`)
+    .join("\n");
+  throw new Error(`Invalid API environment:\n${issues}`);
+}
+
+if (Boolean(parsed.data.GITHUB_CLIENT_ID) !== Boolean(parsed.data.GITHUB_CLIENT_SECRET)) {
+  throw new Error(
+    "GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET must either both be set or both be empty",
+  );
+}
+
+export const env = parsed.data;
+export type ApiEnv = typeof env;
