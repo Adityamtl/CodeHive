@@ -20,3 +20,13 @@ if (process.env.TEST_DATABASE_URL) {
   url.pathname = "/codehive_test";
   process.env.DATABASE_URL = url.toString();
 }
+
+// Queue tests use Redis logical database 1 so test jobs never mix with the
+// local development queues in database 0.
+if (process.env.TEST_REDIS_URL) {
+  process.env.REDIS_URL = process.env.TEST_REDIS_URL;
+} else {
+  const redisUrl = new URL(process.env.REDIS_URL ?? "redis://localhost:6379");
+  redisUrl.pathname = "/1";
+  process.env.REDIS_URL = redisUrl.toString();
+}
