@@ -280,6 +280,62 @@ describe("realtime authorization and chat", () => {
     expect(ownerMemberId).toBeTruthy();
   });
 
+  it("serves persisted chat history to members only, oldest first", async () => {
+    const ownerSocket = connectSocket(url, owner.client.cookie);
+    await waitForConnect(ownerSocket);
+    await emitWithAck(ownerSocket, "room:join", { roomId: privateRoomId });
+
+    const first = await emitWithAck(ownerSocket, "message:send", {
+      roomId: privateRoomId,
+      body: "first message",
+    });
+    expect(first.ok).toBe(true);
+    const second = await emitWithAck(ownerSocket, "message:send", {
+      roomId: privateRoomId,
+      body: "second message",
+    });
+    expect(second.ok).toBe(true);
+
+    // Non-members and missing rooms both look like 404.
+    const outsider = await guest2.client.request("GET", `/api/rooms/${privateRoomId}/messages`);
+    expect(outsider.status).toBe(404);
+    expect(outsider.data.error.code).toBe("NOT_FOUND");
+
+    const missing = await owner.client.request("GET", "/api/rooms/missing-room/messages");
+    expect(missing.status).toBe(404);
+
+    const history = await guest.client.request("GET", `/api/rooms/${privateRoomId}/messages`);
+    expect(history.status).toBe(200);
+    expect(history.data.messages).toHaveLength(2);
+    expect(history.data.messages.map((message: { body: string }) => message.body)).toEqual([
+      "first message",
+      "second message",
+    ]);
+    expect(history.data.messages[0]).toMatchObject({
+      roomId: privateRoomId,
+      author: { id: owner.userId, name: "Owner" },
+    });
+
+    // History is capped at the 50 most recent messages, returned oldest first.
+    const base = Date.now() - 120_000;
+    await prisma.message.createMany({
+      data: Array.from({ length: 55 }, (_, index) => ({
+        roomId: privateRoomId,
+        userId: owner.userId,
+        body: `bulk ${index}`,
+        createdAt: new Date(base + index * 1000),
+      })),
+    });
+
+    const capped = await owner.client.request("GET", `/api/rooms/${privateRoomId}/messages`);
+    expect(capped.status).toBe(200);
+    expect(capped.data.messages).toHaveLength(50);
+    expect(capped.data.messages[0].body).toBe("bulk 7");
+    expect(capped.data.messages[47].body).toBe("bulk 54");
+    expect(capped.data.messages[48].body).toBe("first message");
+    expect(capped.data.messages[49].body).toBe("second message");
+  });
+
   it("updates presence on leave and disconnect, and rate-limits message floods", async () => {
     const ownerSocket = connectSocket(url, owner.client.cookie);
     const guestSocket = connectSocket(url, guest.client.cookie);
