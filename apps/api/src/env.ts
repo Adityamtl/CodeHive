@@ -29,7 +29,7 @@ const envSchema = z.object({
   GITHUB_CLIENT_SECRET: optionalString,
   PISTON_URL: z.string().url(),
   GROQ_API_KEY: optionalString,
-  GROQ_MODEL: z.string().default("llama-3.3-70b-versatile"),
+  GROQ_MODEL: z.string().default("openai/gpt-oss-120b"),
 });
 
 const parsed = envSchema.safeParse(process.env);
