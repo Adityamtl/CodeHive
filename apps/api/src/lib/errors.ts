@@ -21,6 +21,7 @@ export const errors = {
   notFound: (message = "Resource not found") => new AppError(404, "NOT_FOUND", message),
   conflict: (code: string, message: string) => new AppError(409, code, message),
   tooManyRequests: (message = "Too many requests") => new AppError(429, "RATE_LIMITED", message),
+  serviceUnavailable: (code: string, message: string) => new AppError(503, code, message),
 };
 
 export function parseInput<T>(schema: z.ZodType<T>, input: unknown): T {

@@ -9,12 +9,18 @@ import {
   updateMemberRoleSchema,
   updateRoomSchema,
 } from "@codehive/contracts";
+import {
+  COLLAB_TICKET_TTL_SECONDS,
+  COLLAB_TICKET_VERSION,
+  signCollabTicket,
+} from "@codehive/contracts/tickets";
 import { prisma, type Room, type RoomRole } from "@codehive/db";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 
 import { env } from "../../env.js";
 import { authenticate, requireAuth } from "../../lib/auth-guard.js";
 import { errors, parseInput } from "../../lib/errors.js";
+import { mutationRateLimit, readRateLimit } from "../../lib/rate-limits.js";
 import { assertRoomOwner, requireRoomMember } from "./policy.js";
 
 function generateInviteCode(): string {
@@ -96,20 +102,6 @@ function getUserId(request: FastifyRequest): string {
   return requireAuth(request).user.id;
 }
 
-const mutationRateLimit = {
-  rateLimit: {
-    max: env.NODE_ENV === "test" ? 10_000 : 60,
-    timeWindow: "1 minute",
-  },
-};
-
-const readRateLimit = {
-  rateLimit: {
-    max: env.NODE_ENV === "test" ? 10_000 : 300,
-    timeWindow: "1 minute",
-  },
-};
-
 export async function roomRoutes(app: FastifyInstance): Promise<void> {
   app.addHook("preHandler", authenticate);
 
@@ -189,6 +181,32 @@ export async function roomRoutes(app: FastifyInstance): Promise<void> {
     const { roomId } = parseInput(roomIdParamsSchema, request.params);
 
     return reply.send({ room: await roomDetailFor(userId, roomId) });
+  });
+
+  app.post("/:roomId/collab-ticket", { config: mutationRateLimit }, async (request, reply) => {
+    const auth = requireAuth(request);
+    const { roomId } = parseInput(roomIdParamsSchema, request.params);
+    const access = await requireRoomMember(auth.user.id, roomId);
+
+    const expiresAtSeconds = Math.floor(Date.now() / 1000) + COLLAB_TICKET_TTL_SECONDS;
+    const ticket = signCollabTicket(
+      {
+        v: COLLAB_TICKET_VERSION,
+        roomId,
+        userId: auth.user.id,
+        name: auth.user.name,
+        image: auth.user.image,
+        role: access.role,
+        exp: expiresAtSeconds,
+      },
+      env.COLLAB_TICKET_SECRET,
+    );
+
+    return reply.send({
+      ticket,
+      documentName: roomId,
+      expiresAt: new Date(expiresAtSeconds * 1000).toISOString(),
+    });
   });
 
   app.patch("/:roomId", { config: mutationRateLimit }, async (request, reply) => {

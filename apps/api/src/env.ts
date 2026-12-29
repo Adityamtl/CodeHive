@@ -21,10 +21,15 @@ const envSchema = z.object({
   API_PORT: z.coerce.number().int().positive().default(4000),
   API_ORIGIN: z.string().url(),
   DATABASE_URL: z.string().min(1),
+  REDIS_URL: z.string().min(1),
+  COLLAB_TICKET_SECRET: z.string().min(32, "COLLAB_TICKET_SECRET must be at least 32 characters"),
   BETTER_AUTH_SECRET: z.string().min(32, "BETTER_AUTH_SECRET must be at least 32 characters"),
   BETTER_AUTH_URL: z.string().url(),
   GITHUB_CLIENT_ID: optionalString,
   GITHUB_CLIENT_SECRET: optionalString,
+  PISTON_URL: z.string().url(),
+  GROQ_API_KEY: optionalString,
+  GROQ_MODEL: z.string().default("llama-3.3-70b-versatile"),
 });
 
 const parsed = envSchema.safeParse(process.env);
