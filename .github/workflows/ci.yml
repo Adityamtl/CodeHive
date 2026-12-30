@@ -71,8 +71,10 @@ jobs:
       - name: Typecheck
         run: pnpm -r --if-present typecheck
 
+      # The API, collab and worker suites share one test database; run them one
+      # workspace at a time so concurrent TRUNCATEs cannot deadlock each other.
       - name: Test
-        run: pnpm -r --if-present test
+        run: pnpm -r --workspace-concurrency=1 --if-present test
 
       - name: Build web
         run: pnpm --filter @codehive/web build
